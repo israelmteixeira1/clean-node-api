@@ -1,9 +1,15 @@
+const mongoUrl = (): string => {
+  const url = process.env.MONGO_URL
+  if (!url) throw new Error('MONGO_URL is required for MongoDB tests')
+  return url
+}
+
 import { MongoClient, Collection } from 'mongodb'
 import { MongoHelper as sut } from "./mongo-helper"
 
 describe('Mongo Helper', () => {
   beforeAll(async () => {
-    await sut.connect(process.env.MONGO_URL)
+    await sut.connect(mongoUrl())
   })
 
   afterAll(async () => {
@@ -19,16 +25,16 @@ describe('Mongo Helper', () => {
     try {
       const accounts = client.db().collection('accounts')
       await accounts.insertMany([{ email: 'duplicate@example.com' }, { email: 'duplicate@example.com' }])
-      let failure: Error
+      let failure: Error | undefined
       try {
         await sut.connect(uri)
       } catch (error) {
         failure = error
       }
       expect(failure).toBeInstanceOf(Error)
-      expect(failure.message).toMatch(/accounts.*email/i)
+      expect(failure?.message).toMatch(/accounts.*email/i)
       expect(require('util').inspect(failure)).not.toContain('duplicate@example.com')
-      expect(failure.stack).not.toContain('duplicate@example.com')
+      expect(failure?.stack).not.toContain('duplicate@example.com')
       expect(await accounts.countDocuments({ email: 'duplicate@example.com' })).toBe(2)
     } finally {
       sut.uri = originalUri
@@ -43,7 +49,7 @@ describe('Mongo Helper', () => {
     const spy = jest.spyOn(Collection.prototype, 'createIndex')
     ;(spy as jest.Mock).mockRejectedValueOnce(failure)
     try {
-      await expect(sut.connect(process.env.MONGO_URL)).rejects.toBe(failure)
+      await expect(sut.connect(mongoUrl())).rejects.toBe(failure)
     } finally {
       spy.mockRestore()
       sut.uri = originalUri
@@ -56,10 +62,24 @@ describe('Mongo Helper', () => {
     const spy = jest.spyOn(Collection.prototype, 'createIndex')
     ;(spy as jest.Mock).mockResolvedValueOnce('email_1').mockRejectedValueOnce(failure)
     try {
-      await expect(sut.connect(process.env.MONGO_URL)).rejects.toBe(failure)
+      await expect(sut.connect(mongoUrl())).rejects.toBe(failure)
     } finally {
       spy.mockRestore()
       sut.uri = originalUri
+    }
+  })
+
+  test('fails if there is no client and no saved URI', async () => {
+    const client = sut.client
+    const uri = sut.uri
+    sut.client = null
+    sut.uri = null
+    try {
+      await expect(sut.getCollection('accounts')).rejects.toBeInstanceOf(TypeError)
+      await expect(sut.disconnect()).rejects.toBeInstanceOf(TypeError)
+    } finally {
+      sut.client = client
+      sut.uri = uri
     }
   })
 

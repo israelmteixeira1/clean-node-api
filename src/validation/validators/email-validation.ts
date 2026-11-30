@@ -10,7 +10,7 @@ export class EmailValidation implements Validation {
     this.emailValidator = emailValidator
   }
 
-  validate(input: any): Error {
+  validate(input: any): Error | undefined {
     if (typeof input?.[this.fieldName] !== 'string') {
       return new InvalidParamError(this.fieldName)
     }

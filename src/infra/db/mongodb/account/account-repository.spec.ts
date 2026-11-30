@@ -31,10 +31,21 @@ describe('Account Mongo Repository', () => {
     })
 
     expect(account).toBeTruthy()
-    expect(account.id).toBeTruthy()
-    expect(account.name).toBe('any_name')
-    expect(account.email).toBe('any_email@mail.com')
-    expect(account.password).toBe('any_passwoard')
+    expect(account?.id).toBeTruthy()
+    expect(account?.name).toBe('any_name')
+    expect(account?.email).toBe('any_email@mail.com')
+    expect(account?.password).toBe('any_passwoard')
+  })
+
+  test('throws rather than reporting a duplicate if the inserted account is not found', async () => {
+    const findOne = jest.spyOn(Collection.prototype, 'findOne')
+    // Jest selects MongoDB's callback overload for this spy; the repository uses the promise overload.
+    ;(findOne as jest.Mock).mockResolvedValueOnce(null)
+    try {
+      await expect(makeSut().add({ name: 'Missing', email: 'missing@example.com', password: 'hash' })).rejects.toBeInstanceOf(TypeError)
+    } finally {
+      findOne.mockRestore()
+    }
   })
 
   test('concurrent inserts of the same email create one account and return null for duplicates', async () => {
@@ -59,8 +70,8 @@ describe('Account Mongo Repository', () => {
   test('preserves case-sensitive email lookup and uniqueness', async () => {
     await makeSut().add({ name: 'Upper', email: 'Case@example.com', password: 'hash' })
     await makeSut().add({ name: 'Lower', email: 'case@example.com', password: 'hash' })
-    expect((await makeSut().loadByEmail('Case@example.com')).name).toBe('Upper')
-    expect((await makeSut().loadByEmail('case@example.com')).name).toBe('Lower')
+    expect((await makeSut().loadByEmail('Case@example.com'))?.name).toBe('Upper')
+    expect((await makeSut().loadByEmail('case@example.com'))?.name).toBe('Lower')
   })
 
   test('Should return an account on loadByEmail  success', async () => {
@@ -73,10 +84,10 @@ describe('Account Mongo Repository', () => {
     const account = await sut.loadByEmail('any_email@mail.com')
 
     expect(account).toBeTruthy()
-    expect(account.id).toBeTruthy()
-    expect(account.name).toBe('any_name')
-    expect(account.email).toBe('any_email@mail.com')
-    expect(account.password).toBe('any_passwoard')
+    expect(account?.id).toBeTruthy()
+    expect(account?.name).toBe('any_name')
+    expect(account?.email).toBe('any_email@mail.com')
+    expect(account?.password).toBe('any_passwoard')
   })
 
   test('Should return null if loadByEmail fails', async () => {

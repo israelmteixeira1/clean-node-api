@@ -1,3 +1,9 @@
+const mongoUrl = (): string => {
+  const url = process.env.MONGO_URL
+  if (!url) throw new Error('MONGO_URL is required for MongoDB tests')
+  return url
+}
+
 import { Collection } from "mongodb"
 import { MongoHelper } from "../helpers/mongo-helper"
 import { LogMongoRepository } from "./log-mongo-repository"
@@ -10,7 +16,7 @@ describe('Log Mongo Repository', () => {
   let errorCollection: Collection
 
   beforeAll(async () => {
-    await MongoHelper.connect(process.env.MONGO_URL)
+    await MongoHelper.connect(mongoUrl())
   })
 
   afterAll(async () => {

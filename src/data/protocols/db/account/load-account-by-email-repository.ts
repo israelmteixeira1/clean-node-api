@@ -2,5 +2,5 @@ import { AccountModel } from "../../../../data/usecase/add-account/db-add-accoun
 
 
 export interface LoadAccountByEmailRepository{
-    loadByEmail (email: string): Promise<AccountModel>
+    loadByEmail (email: string): Promise<AccountModel | null>
 }

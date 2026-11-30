@@ -7,7 +7,7 @@ import { AddAccountModel } from "../../../../domain/usecases/add-account";
 import { MongoHelper } from "../helpers/mongo-helper";
 
 export class AccountMongoRepository implements AddAccountRepository, LoadAccountByEmailRepository, UpdateAccessTokenRepository, LoadAccountByTokenRepository {
-  async add(account: AddAccountModel): Promise<AccountModel> {
+  async add(account: AddAccountModel): Promise<AccountModel | null> {
     const accountCollection = await MongoHelper.getCollection('accounts')
     try {
       await accountCollection.insertOne(account)
@@ -18,6 +18,10 @@ export class AccountMongoRepository implements AddAccountRepository, LoadAccount
       throw error
     }
     const accountCreated = await accountCollection.findOne({ email: account.email })
+
+    if (!accountCreated) {
+      throw new TypeError("Cannot destructure missing account after insert")
+    }
 
     const { _id, ...accountWithoutId } = accountCreated
 
@@ -30,7 +34,7 @@ export class AccountMongoRepository implements AddAccountRepository, LoadAccount
     return MongoHelper.map(accountCreatedBody)
   }
 
-  async loadByEmail(email: string): Promise<AccountModel> {
+  async loadByEmail(email: string): Promise<AccountModel | null> {
     const accountCollection = await MongoHelper.getCollection('accounts')
     const account = await accountCollection.findOne({ email })
 
