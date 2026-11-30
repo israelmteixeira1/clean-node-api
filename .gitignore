@@ -4,3 +4,4 @@ globalConfig.json
 coverage
 !src/data
 .gitignore
+/data/
