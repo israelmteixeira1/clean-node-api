@@ -9,7 +9,14 @@ import { MongoHelper } from "../helpers/mongo-helper";
 export class AccountMongoRepository implements AddAccountRepository, LoadAccountByEmailRepository, UpdateAccessTokenRepository, LoadAccountByTokenRepository {
   async add(account: AddAccountModel): Promise<AccountModel> {
     const accountCollection = await MongoHelper.getCollection('accounts')
-    await accountCollection.insertOne(account)
+    try {
+      await accountCollection.insertOne(account)
+    } catch (error) {
+      if (error?.code === 11000 && error?.keyPattern?.email === 1 && Object.keys(error.keyPattern).length === 1) {
+        return null
+      }
+      throw error
+    }
     const accountCreated = await accountCollection.findOne({ email: account.email })
 
     const { _id, ...accountWithoutId } = accountCreated

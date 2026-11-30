@@ -8,6 +8,14 @@ export const MongoHelper = {
     this.uri = uri
     const client = await MongoClient.connect(uri)
     try {
+      try {
+        await client.db().collection('accounts').createIndex({ email: 1 }, { unique: true })
+      } catch (error) {
+        if (error?.code === 11000) {
+          throw new Error('Cannot create unique accounts email index: duplicate values exist. See docs/account-email-uniqueness.md.')
+        }
+        throw error
+      }
       await client.db().collection('surveyResponses').createIndex({ surveyId: 1, accountId: 1 }, { unique: true })
       this.client = client
     } catch (error) {

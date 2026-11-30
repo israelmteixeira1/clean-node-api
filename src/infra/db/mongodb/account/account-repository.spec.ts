@@ -37,6 +37,32 @@ describe('Account Mongo Repository', () => {
     expect(account.password).toBe('any_passwoard')
   })
 
+  test('concurrent inserts of the same email create one account and return null for duplicates', async () => {
+    const results = await Promise.all(Array.from({ length: 12 }, () => makeSut().add({
+      name: 'Concurrent', email: 'race@example.com', password: 'hash'
+    })))
+    expect(results.filter(Boolean)).toHaveLength(1)
+    expect(await accountCollection.countDocuments({ email: 'race@example.com' })).toBe(1)
+  })
+
+  test('propagates duplicate key errors from other unique indexes', async () => {
+    await accountCollection.createIndex({ name: 1 }, { unique: true, name: 'test_unique_name' })
+    try {
+      await makeSut().add({ name: 'same', email: 'first@example.com', password: 'hash' })
+      await expect(makeSut().add({ name: 'same', email: 'second@example.com', password: 'hash' }))
+        .rejects.toMatchObject({ code: 11000, keyPattern: { name: 1 } })
+    } finally {
+      await accountCollection.dropIndex('test_unique_name')
+    }
+  })
+
+  test('preserves case-sensitive email lookup and uniqueness', async () => {
+    await makeSut().add({ name: 'Upper', email: 'Case@example.com', password: 'hash' })
+    await makeSut().add({ name: 'Lower', email: 'case@example.com', password: 'hash' })
+    expect((await makeSut().loadByEmail('Case@example.com')).name).toBe('Upper')
+    expect((await makeSut().loadByEmail('case@example.com')).name).toBe('Lower')
+  })
+
   test('Should return an account on loadByEmail  success', async () => {
     const sut = makeSut()
     await accountCollection.insertOne({
