@@ -22,6 +22,19 @@ describe('Account Mongo Repository', () => {
     return new SurveyMongoRepository()
   }
 
+  test('loads a page in insertion order with mapped ids', async () => {
+    const inserted = await surveyCollection.insertMany([
+      { question: 'first', answers: [] },
+      { question: 'second', answers: [] },
+      { question: 'third', answers: [] }
+    ])
+
+    const sut = makeSut()
+    const surveys = await sut.loadPage(1, 1)
+
+    expect(surveys).toEqual([{ id: inserted.insertedIds[1], question: 'second', answers: [] }])
+  })
+
   test('Should add a survey on success', async () => {
     const sut = makeSut()
     await sut.add({

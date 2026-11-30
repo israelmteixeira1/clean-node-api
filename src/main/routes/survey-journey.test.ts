@@ -34,7 +34,7 @@ describe('survey journey', () => {
     const id = (await (await MongoHelper.getCollection('surveys')).insertOne({ question: 'Q', answers: [{ answer: 'A' }, { answer: 'B' }] })).insertedId.toString()
     const responses = await MongoHelper.getCollection('surveyResponses')
     const account = await (await MongoHelper.getCollection('accounts')).findOne({ email: 'admin@test.com' })
-    await responses.insertOne({ surveyId: id, accountId: account._id.toString(), answer: 'A' })
+    await responses.insertOne({ surveyId: id, accountId: account?._id.toString(), answer: 'A' })
     const originalUpdate = Collection.prototype.updateOne
     let injected = false
     const spy = jest.spyOn(Collection.prototype, 'updateOne').mockImplementation(function (this: Collection, ...args: any[]): any {
