@@ -1,6 +1,7 @@
 import { EmailValidator, Validation } from "../../../../presentation/controllers/login/signup/signup-controller-protocols"
 import { CompareFieldsValidation, EmailValidation, RequiredFieldValidation, ValidationComposite } from "../../../../validation/validators/index"
 import { makeSignupValidation } from "./signup-validation-factory"
+import { PasswordValidation } from '../../../../validation/validators/password-validation'
 
 jest.mock('../../../../validation/validators/validation-composite')
 
@@ -22,6 +23,7 @@ describe('SignUpValidation Factory', () => {
     }
     validations.push(new CompareFieldsValidation('password', 'passwordConfirmation'))
     validations.push(new EmailValidation('email', makeEmailValidator()))
+    validations.push(new PasswordValidation())
     expect(ValidationComposite).toHaveBeenCalledWith(validations)
   })
 })

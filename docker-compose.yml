@@ -18,6 +18,8 @@ services:
       NODE_ENV: production
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       MONGO_URL: ${MONGO_URL:-mongodb://mongo:27017/clean-node-api}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     command: sh -c "npm ci --omit=dev && npm start"
     volumes:
       - ./dist:/usr/src/clean-node-api/dist:ro
